@@ -80,6 +80,44 @@ public class PathExtensionContentNegotiationStrategyTests {
 		assertThat(mediaTypes).isEqualTo(Arrays.asList(new MediaType("application", "vnd.ms-excel")));
 	}
 
+	@Test
+	public void resolveMediaTypesFromMediaTypeFactoryDoesNotAddMapping() throws Exception {
+		Map<String, MediaType> mapping = Collections.singletonMap("json", MediaType.APPLICATION_JSON);
+		PathExtensionContentNegotiationStrategy strategy = new PathExtensionContentNegotiationStrategy(mapping);
+
+		for (int i = 0; i < 10; i++) {
+			this.servletRequest.setRequestURI("/test" + i + ".html");
+			assertThat(strategy.resolveMediaTypes(this.webRequest)).containsExactly(MediaType.TEXT_HTML);
+		}
+
+		assertThat(strategy.getMediaTypes()).containsOnlyKeys("json");
+		assertThat(strategy.getAllFileExtensions()).containsExactly("json");
+	}
+
+	@Test
+	public void resolveFileExtensionsFromMediaTypeFactory() {
+		Map<String, MediaType> mapping = Collections.singletonMap("json", MediaType.APPLICATION_JSON);
+		PathExtensionContentNegotiationStrategy strategy = new PathExtensionContentNegotiationStrategy(mapping);
+
+		assertThat(strategy.resolveFileExtensions(MediaType.APPLICATION_JSON)).containsExactly("json");
+		assertThat(strategy.resolveFileExtensions(MediaType.TEXT_HTML)).containsExactly("html", "htm");
+		assertThat(strategy.resolveFileExtensions(new MediaType("application", "x-unknown"))).isEmpty();
+		assertThat(strategy.getMediaTypes()).containsOnlyKeys("json");
+
+		strategy.setUseRegisteredExtensionsOnly(true);
+		assertThat(strategy.resolveFileExtensions(MediaType.APPLICATION_JSON)).containsExactly("json");
+		assertThat(strategy.resolveFileExtensions(MediaType.TEXT_HTML)).isEmpty();
+	}
+
+	@Test
+	public void resolveFileExtensionsFromMediaTypeFactoryExcludesRegisteredExtensions() {
+		Map<String, MediaType> mapping = Collections.singletonMap("htm", MediaType.APPLICATION_XHTML_XML);
+		PathExtensionContentNegotiationStrategy strategy = new PathExtensionContentNegotiationStrategy(mapping);
+
+		assertThat(strategy.resolveFileExtensions(MediaType.TEXT_HTML)).containsExactly("html");
+		assertThat(strategy.resolveFileExtensions(MediaType.APPLICATION_XHTML_XML)).startsWith("htm");
+	}
+
 	// SPR-8678
 
 	@Test
